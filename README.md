@@ -76,7 +76,15 @@ Last searched for similar libraries on 2026-11-26.
 
 All notable changes to this project will be documented in the [CHANGELOG](./CHANGELOG.md).
 
-## Filing an issue (for AI agents and humans)
+## Support
+
+<!-- markdownlint-disable MD033 -->
+
+<a href="https://www.buymeacoffee.com/mnaoumov" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60" width="217"></a>
+
+<!-- markdownlint-enable MD033 -->
+
+### Filing an issue (for AI agents and humans)
 
 Open issues through the [issue forms](https://github.com/mnaoumov/typescript-lib/issues/new/choose), not as blank issues.
 
