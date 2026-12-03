@@ -12,6 +12,13 @@
       "check": "npm view micromark-extension-math@latest dependencies.katex",
       "expect": "^0.16.0"
     },
+    "minimatch": {
+      "section": "overrides",
+      "why": "Clears GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (minimatch <11.0.8). typedoc declares ^10.2.5, and older lint and test packages (eslint-plugin-tsdoc's typescript-estree 8.56 among them) stay on 10 too. Those call only minimatch() and new Minimatch().match(), which minimatch 11 keeps. typedoc 0.28 itself does not run on minimatch 11 (it calls Minimatch#set with matchOne, which 11 removed), but nothing here runs it: it is installed only as the peer of typedoc-plugin-mdn-links, whose data/web-api.json the docs site reads by path. A repository that runs typedoc must not copy this override. Caret because it is an advisory floor.",
+      "check": "node -e \"process.stdout.write(JSON.parse(require('node:fs').readFileSync('node_modules/typedoc/package.json','utf8')).dependencies['minimatch'])\"",
+      "expect": "^10.2.5",
+      "manualCheck": "Remove the override once typedoc takes minimatch 11 (TypeStrong/typedoc#3150) and npm audit stays clean without it; then rerun the gate and npm run docs:build."
+    },
     "typescript": {
       "section": "devDependencies",
       "why": "Existing exact compiler version inherited from the standalone repository's initial dependency tree.",
