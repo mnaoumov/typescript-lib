@@ -119,6 +119,7 @@
     "micromark-extension-math": {
       "katex": "^0.18.2"
     },
+    "minimatch": "^11.0.8",
     "smol-toml": "^1.8.0",
     "typescript": "$typescript"
   },
