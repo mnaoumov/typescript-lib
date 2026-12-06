@@ -246,7 +246,8 @@
     "XYCDE",
     "XYZZZ",
     "Zippable",
-    "Zname"
+    "Zname",
+    "esbuild"
   ],
   "ignoreWords": [],
   "import": [],

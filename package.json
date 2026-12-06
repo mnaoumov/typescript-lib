@@ -85,6 +85,7 @@
     "build:types": "jiti scripts/build-types.ts",
     "build:validate-declarations": "jiti scripts/build-validate-declarations.ts",
     "build:validate-dependencies": "jiti scripts/build-validate-dependencies.ts",
+    "check:dependencies": "jiti scripts/check-dependencies.ts",
     "commit": "jiti scripts/commit.ts",
     "docs:build": "jiti scripts/docs-build.ts",
     "docs:check-snippets": "jiti scripts/docs-check-snippets.ts",
@@ -172,5 +173,9 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "allowScripts": {
+    "dprint": false,
+    "esbuild": false
   }
 }
