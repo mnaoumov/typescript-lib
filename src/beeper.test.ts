@@ -10,7 +10,6 @@ import {
 } from 'vitest';
 
 import { Beeper } from './beeper.ts';
-import { castTo } from './object-utils.ts';
 
 const startMock = vi.fn();
 const stopMock = vi.fn();
@@ -36,16 +35,13 @@ const audioContextCtorMock = vi.fn(
   }
 );
 
-let originalAudioContext: typeof AudioContext | undefined;
-
 beforeEach(() => {
   vi.clearAllMocks();
-  originalAudioContext = window.AudioContext;
-  window.AudioContext = castTo<typeof AudioContext>(audioContextCtorMock);
+  vi.stubGlobal('AudioContext', audioContextCtorMock);
 });
 
 afterEach(() => {
-  window.AudioContext = castTo<typeof AudioContext>(originalAudioContext);
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -79,7 +75,7 @@ describe('Beeper', () => {
   });
 
   it('should be a no-op when the Web Audio API is unavailable', () => {
-    window.AudioContext = castTo<typeof AudioContext>(undefined);
+    vi.stubGlobal('AudioContext', undefined);
     const beeper = new Beeper();
 
     expect(() => {
