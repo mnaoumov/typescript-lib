@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## 4.2.0
+
+This release has 2 new features, 1 fix and 4 documentation changes. 9 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- add abort-scoped abortableAll and abortableRace
+- add bounded-concurrency asyncMap, Semaphore and Mutex
+
+### Fixed
+
+- **async-events:** stop once leaking a listener and infer the event map of an instance
+
+### Documentation
+
+- add the Support section with the Buy Me a Coffee button
+- refresh the See also table and add abort-controller-x
+- add the README badge line
+- **event-loop-turn:** drop the dead link to the ported package's repository
+
 ## 4.1.0
 
 This release has 1 new feature and 2 documentation changes. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
