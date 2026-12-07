@@ -334,9 +334,21 @@ export class AsyncEventRefDisposable extends AsyncDisposableBase {
  */
 export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventMap> = EventMapBase> implements AsyncEventSource<EventMap> {
   /**
+   * Phantom marker that makes {@link EventMap} inferable from an instance, as on {@link AsyncEventSource}. Never
+   * present at runtime.
+   */
+  // eslint-disable-next-line no-restricted-syntax -- A phantom type-only marker: `ASYNC_EVENT_MAP` has no runtime value, so the field must emit nothing.
+  declare public readonly [ASYNC_EVENT_MAP]?: EventMap;
+
+  /**
    * The registry mapping each event name to its list of registered listener references.
    */
   protected readonly eventReferencesMap = new Map<string, AsyncEventRef[]>();
+
+  /**
+   * The references registered by `once`, each removed right before its first call.
+   */
+  readonly #onceEventRefs = new WeakSet<AsyncEventRef>();
 
   /**
    * Remove an event listener.
@@ -457,12 +469,10 @@ export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventM
     callback: (...$arguments: Arguments) => Promisable<void>,
     thisArgument?: unknown
   ): AsyncEventRef {
-    const originalEventRef = this.on(name, callback, thisArgument);
-    const cleanupEventRef = this.on(name, () => {
-      this.offref(originalEventRef);
-      this.offref(cleanupEventRef);
-    });
-    return originalEventRef;
+    // One reference only, so cancelling it with `offref` or `off` leaves nothing registered behind it.
+    const eventRef = this.on(name, callback, thisArgument);
+    this.#onceEventRefs.add(eventRef);
+    return eventRef;
   }
 
   /**
@@ -480,6 +490,9 @@ export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventM
   protected trigger<EventName extends StringKeys<EventMap>>(name: EventName, ...$arguments: CallbackArguments<EventMap, EventName>): void {
     const eventRefs = this.eventReferencesMap.get(name) ?? [];
     for (const eventRef of snapshot(eventRefs)) {
+      if (this.#consumeOnce(eventRef)) {
+        continue;
+      }
       this.tryTrigger(eventRef, $arguments);
     }
   }
@@ -495,6 +508,9 @@ export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventM
   protected async triggerAsync<EventName extends StringKeys<EventMap>>(name: EventName, ...$arguments: CallbackArguments<EventMap, EventName>): Promise<void> {
     const eventRefs = this.eventReferencesMap.get(name) ?? [];
     for (const eventRef of snapshot(eventRefs)) {
+      if (this.#consumeOnce(eventRef)) {
+        continue;
+      }
       await this.tryTriggerAsync(eventRef, $arguments);
     }
   }
@@ -538,6 +554,23 @@ export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventM
     } catch (error) {
       throwDelayed(error);
     }
+  }
+
+  /**
+   * Unregisters a `once` reference right before its call, and tells whether to skip it because it is no longer
+   * registered: cancelled earlier in the same trigger, or consumed by a trigger re-entered from a listener.
+   *
+   * @param eventRef - The event reference about to be called.
+   * @returns `true` when the reference must be skipped.
+   */
+  #consumeOnce(eventRef: AsyncEventRef): boolean {
+    if (!this.#onceEventRefs.has(eventRef)) {
+      return false;
+    }
+
+    const isRegistered = this.eventReferencesMap.get(eventRef.name)?.includes(eventRef) ?? false;
+    this.offref(eventRef);
+    return !isRegistered;
   }
 }
 
