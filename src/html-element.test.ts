@@ -705,7 +705,7 @@ describe('onAncestorScrollOrResize', () => {
     const documentRemoveEventListeners = vi.fn();
     document.removeEventListener = documentRemoveEventListeners;
     const windowRemoveEventListeners = vi.fn();
-    window.removeEventListener = windowRemoveEventListeners;
+    vi.spyOn(window, 'removeEventListener').mockImplementation(windowRemoveEventListeners);
     const nodeRemoveEventListeners = vi.fn();
     node.removeEventListener = nodeRemoveEventListeners;
 
