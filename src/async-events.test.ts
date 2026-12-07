@@ -183,6 +183,78 @@ describe('AsyncEvents', () => {
       events.trigger('test');
       expect(callback).not.toHaveBeenCalled();
     });
+
+    it('should leave no listener behind when cancelled by offref', () => {
+      const reference = events.once('test', vi.fn());
+      events.offref(reference);
+      expect(getEventReferencesMap(events).size).toBe(0);
+    });
+
+    it('should leave no listener behind when cancelled by off', () => {
+      const callback = vi.fn();
+      events.once('test', callback);
+      events.off('test', callback);
+      expect(getEventReferencesMap(events).size).toBe(0);
+    });
+
+    it('should leave no listener behind once fired', async () => {
+      events.once('test', vi.fn());
+      events.trigger('test');
+      expect(getEventReferencesMap(events).size).toBe(0);
+
+      const asyncCallback = vi.fn();
+      events.once('test', asyncCallback);
+      await events.triggerAsync('test');
+      await events.triggerAsync('test');
+      expect(asyncCallback).toHaveBeenCalledOnce();
+      expect(getEventReferencesMap(events).size).toBe(0);
+    });
+
+    it('should fire only once when its callback triggers the same event again', async () => {
+      const callback = vi.fn(() => {
+        events.trigger('test');
+      });
+      events.once('test', callback);
+      events.trigger('test');
+      expect(callback).toHaveBeenCalledOnce();
+
+      const asyncCallback = vi.fn(async () => {
+        await events.triggerAsync('test');
+      });
+      events.once('test', asyncCallback);
+      await events.triggerAsync('test');
+      expect(asyncCallback).toHaveBeenCalledOnce();
+    });
+
+    it('should not fire when an earlier listener of the same trigger cancels it', async () => {
+      const callback = vi.fn();
+      let reference: AsyncEventRef | undefined;
+      events.on('test', () => {
+        assertNonNullable(reference);
+        events.offref(reference);
+      });
+      reference = events.once('test', callback);
+      events.trigger('test');
+      expect(callback).not.toHaveBeenCalled();
+
+      reference = events.once('test', callback);
+      await events.triggerAsync('test');
+      expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('should not fire when an earlier once listener cancels it and empties the event', () => {
+      const callback = vi.fn();
+      const references: AsyncEventRef[] = [];
+      events.once('test', () => {
+        for (const reference of references) {
+          events.offref(reference);
+        }
+      });
+      references.push(events.once('test', callback));
+      events.trigger('test');
+      expect(callback).not.toHaveBeenCalled();
+      expect(getEventReferencesMap(events).size).toBe(0);
+    });
   });
 
   describe('on with thisArg', () => {
@@ -629,3 +701,45 @@ describe('CallbackArguments', () => {
     expect(emitter).toBeInstanceOf(ForwardingEmitter);
   });
 });
+
+describe('subscribeAsyncDisposableEvent typing on an AsyncEvents instance', () => {
+  it('should infer the event map of an AsyncEvents instance', async () => {
+    const events = new AsyncEvents<PingEventMap>();
+    const callback = vi.fn<(value: number) => void>();
+
+    const disposable = subscribeAsyncDisposableEvent({
+      asyncEventSource: events,
+      callback: (value) => {
+        expectTypeOf(value).toEqualTypeOf<number>();
+        callback(value);
+      },
+      name: 'ping'
+    });
+
+    subscribeAsyncDisposableEvent({
+      asyncEventSource: events,
+      callback: noopAsync,
+      // @ts-expect-error -- `zzz` is not an event of the map.
+      name: 'zzz'
+    });
+
+    subscribeAsyncDisposableEvent({
+      asyncEventSource: events,
+      // @ts-expect-error -- `ping` carries a number, not a string.
+      callback: (_value: string) => undefined,
+      name: 'ping'
+    });
+
+    events.trigger('ping', 1);
+    expect(callback).toHaveBeenCalledWith(1);
+    await disposable.asyncDispose();
+  });
+});
+
+interface EventReferencesMapHolder {
+  readonly eventReferencesMap: Map<string, AsyncEventRef[]>;
+}
+
+function getEventReferencesMap(events: AsyncEvents): Map<string, AsyncEventRef[]> {
+  return castTo<EventReferencesMapHolder>(events).eventReferencesMap;
+}
