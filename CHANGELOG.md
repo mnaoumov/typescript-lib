@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 4.2.1
+
+This release has 1 fix. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
+
+### Fixed
+
+- **type:** resolve ExtractEventMap on overloads past the instantiation depth limit
+
 ## 4.2.0
 
 This release has 2 new features, 1 fix and 4 documentation changes. 9 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
