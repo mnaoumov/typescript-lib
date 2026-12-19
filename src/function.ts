@@ -83,7 +83,6 @@ export function noop(): void {
 /**
  * A singleton no-op promise.
  */
-// eslint-disable-next-line typescript-dev-toolkit/prefer-noop-async -- Avoid circular reference.
 export const noopAsyncSingletonPromise = Promise.resolve();
 
 /**

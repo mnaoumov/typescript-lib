@@ -471,7 +471,7 @@ describe('Async', () => {
     });
 
     it('should map elements with sync callback', async () => {
-      const result = await asyncMap([1, 2, 3], (v) => v.toString());
+      const result = await asyncMap([1, 2, 3], String);
       expect(result).toEqual(['1', '2', '3']);
     });
 

@@ -27,6 +27,10 @@ import {
   unindent
 } from './string.ts';
 
+const COMBINING_ACUTE_ACCENT = '\u{301}';
+const NARROW_NO_BREAK_SPACE = '\u{202F}';
+const NO_BREAK_SPACE = '\u{A0}';
+
 describe('EMPTY', () => {
   it('should be an empty string', () => {
     expect(EMPTY).toBe('');
@@ -407,16 +411,16 @@ describe('makeValidVariableName', () => {
 
 describe('normalizeString', () => {
   it('should replace non-breaking spaces with regular spaces', () => {
-    expect(normalizeString('hello\u{A0}world')).toBe('hello world');
+    expect(normalizeString(`hello${NO_BREAK_SPACE}world`)).toBe('hello world');
   });
 
   it('should replace narrow non-breaking spaces', () => {
-    expect(normalizeString('hello\u{202F}world')).toBe('hello world');
+    expect(normalizeString(`hello${NARROW_NO_BREAK_SPACE}world`)).toBe('hello world');
   });
 
   it('should return NFC-normalized string', () => {
     // E + combining acute accent should become a single character
-    const input = 'e\u{301}';
+    const input = `e${COMBINING_ACUTE_ACCENT}`;
     const result = normalizeString(input);
     expect(result).toBe(input.normalize('NFC'));
   });
