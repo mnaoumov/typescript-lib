@@ -12,6 +12,11 @@ import {
   pathToFileUrl
 } from './url.ts';
 
+const BACKSPACE = '\u{8}';
+const FORM_FEED = '\u{C}';
+const NULL_CHARACTER = '\u{0}';
+const VERTICAL_TAB = '\u{B}';
+
 describe('url', () => {
   describe('encodeUrl', () => {
     it.each([
@@ -25,10 +30,10 @@ describe('url', () => {
     });
 
     it.each([
-      { description: 'vertical tab', expected: 'path%0Bfile.md', input: 'path\u{B}file.md' },
-      { description: 'backspace', expected: 'path%08file.md', input: 'path\u{8}file.md' },
-      { description: 'form feed', expected: 'path%0Cfile.md', input: 'path\u{C}file.md' },
-      { description: 'null character', expected: 'path%00file.md', input: 'path\u{0}file.md' },
+      { description: 'vertical tab', expected: 'path%0Bfile.md', input: `path${VERTICAL_TAB}file.md` },
+      { description: 'backspace', expected: 'path%08file.md', input: `path${BACKSPACE}file.md` },
+      { description: 'form feed', expected: 'path%0Cfile.md', input: `path${FORM_FEED}file.md` },
+      { description: 'null character', expected: 'path%00file.md', input: `path${NULL_CHARACTER}file.md` },
       { description: 'mixed safe and unsafe', expected: 'path/to%20the%5Cfile.md', input: String.raw`path/to the\file.md` }
     ])('should encode $description correctly', ({ expected, input }) => {
       expect(encodeUrl(input)).toBe(expected);
@@ -85,7 +90,7 @@ describe('url', () => {
     });
 
     it('should encode control characters', () => {
-      expect(pathToFileUrl('C:/a\u{0}b.txt')).toBe('file:///C:/a%00b.txt');
+      expect(pathToFileUrl(`C:/a${NULL_CHARACTER}b.txt`)).toBe('file:///C:/a%00b.txt');
     });
 
     it('should leave non-ASCII characters unencoded', () => {

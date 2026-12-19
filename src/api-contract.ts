@@ -477,11 +477,11 @@ export function unionGuard<const TGuards extends readonly ExpectedTypeGuard<unkn
   );
 }
 
-function createSchema<T>(validate: (value: unknown) => StandardSchemaV1.Result<T>, vendor: string | undefined): StandardSchemaV1<unknown, T> {
+function createSchema<T>(validate: (value: unknown) => StandardSchemaV1.Result<T>, vendor = LIBRARY_NAME): StandardSchemaV1<unknown, T> {
   return {
     '~standard': {
       validate,
-      vendor: vendor ?? LIBRARY_NAME,
+      vendor,
       version: 1
     }
   };
