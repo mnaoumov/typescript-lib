@@ -100,18 +100,22 @@ type LastInUnion<Union> = UnionToIntersection<Union extends unknown ? () => Unio
 type LiteralKey = number | string;
 
 // Splits an overloaded call signature into a union of its individual call signatures (a well-known overload-to-union trick).
-/* eslint-disable perfectionist/sort-intersection-types, perfectionist/sort-union-types -- The OverloadUnion recursion relies on this exact operand order; reordering breaks termination (TS2589). */
+// `infer` against an overloaded type picks its LAST signature, and an intersection drops a signature it already holds,
+// so intersecting the signatures found so far IN FRONT of the original exposes the next one. Two properties keep it
+// linear and deep enough for any real overload count (Obsidian's `Workspace.on` has about 50 with `obsidian-typings`):
+// each step intersects with the ORIGINAL overload, never the previous step's intersection, which nests and grows
+// exponentially; and the result is carried in an accumulator, so the recursion is a tail call and gets TypeScript's
+// 1000-level limit instead of the 50 levels a `Recursive<…> | …` result is held to (TS2589).
+/* eslint-disable perfectionist/sort-union-types -- The OverloadUnion recursion relies on this exact operand order; reordering breaks termination (TS2589). */
 type OverloadUnion<TOverload extends GenericFunction> = Exclude<
   OverloadUnionRecursive<(() => never) & TOverload>,
   TOverload extends () => never ? never : () => never
 >;
 
-type OverloadUnionRecursive<TOverload, TPartialOverload = unknown> = TOverload extends (...$arguments: infer Arguments) => infer Return ? TPartialOverload extends TOverload ? never
-  :
-    | OverloadUnionRecursive<TPartialOverload & TOverload, TPartialOverload & ((...$arguments: Arguments) => Return) & Pick<TOverload, keyof TOverload>>
-    | ((...$arguments: Arguments) => Return)
-  : never;
-/* eslint-enable perfectionist/sort-intersection-types, perfectionist/sort-union-types -- The OverloadUnion recursion relies on this exact operand order; reordering breaks termination (TS2589). */
+type OverloadUnionRecursive<TOverload, TFoundOverloads = Pick<TOverload, keyof TOverload>, TAccumulator = never> = TFoundOverloads & TOverload extends (...$arguments: infer Arguments) => infer Return ? TFoundOverloads extends TOverload ? TAccumulator
+  : OverloadUnionRecursive<TOverload, TFoundOverloads & ((...$arguments: Arguments) => Return), TAccumulator | ((...$arguments: Arguments) => Return)>
+  : TAccumulator;
+/* eslint-enable perfectionist/sort-union-types -- The OverloadUnion recursion relies on this exact operand order; reordering breaks termination (TS2589). */
 
 type ToString<T> = T extends number | string ? `${T}` : never;
 
