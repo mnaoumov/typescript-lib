@@ -112,6 +112,7 @@
   "overrides": {
     "@puppeteer/browsers": "^3.3.1",
     "@vitest/coverage-v8": "$@vitest/coverage-v8",
+    "css-select": "^7.0.0",
     "css-what": "^8.1.0",
     "deepmerge-ts": "^8.0.2",
     "eslint": "$eslint",
