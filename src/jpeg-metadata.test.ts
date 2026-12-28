@@ -20,7 +20,7 @@ const SOS_MARKER = 0xDA;
 
 const EXIF_HEADER = 'Exif\0\0';
 const ICC_PROFILE_HEADER = 'ICC_PROFILE\0';
-// eslint-disable-next-line unicorn/prefer-https -- Must be byte-for-byte what the source module looks for. See the matching note there.
+// Must be byte-for-byte what the source module looks for. See the matching note there.
 const XMP_HEADER = 'http://ns.adobe.com/xap/1.0/\0';
 
 const ORIENTATION_TAG = 0x01_12;

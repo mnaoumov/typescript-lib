@@ -90,7 +90,7 @@ export interface AsyncEventSource<EventMap extends EventMapConstraint<EventMap> 
    * events.off('my-event', myListener);
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   readonly off: <EventName extends StringKeys<EventMap>, Arguments extends CallbackArguments<EventMap, EventName>>(
     name: EventName,
     callback: (...$arguments: Arguments) => Promisable<void>
@@ -116,7 +116,7 @@ export interface AsyncEventSource<EventMap extends EventMapConstraint<EventMap> 
    * });
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   readonly on: <EventName extends StringKeys<EventMap>, Arguments extends CallbackArguments<EventMap, EventName>>(
     name: EventName,
     callback: (...$arguments: Arguments) => Promisable<void>,
@@ -142,7 +142,7 @@ export interface AsyncEventSource<EventMap extends EventMapConstraint<EventMap> 
    * });
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   readonly once: <EventName extends StringKeys<EventMap>, Arguments extends CallbackArguments<EventMap, EventName>>(
     name: EventName,
     callback: (...$arguments: Arguments) => Promisable<void>,
@@ -185,7 +185,7 @@ export interface AsyncEventTrigger<EventMap extends EventMapConstraint<EventMap>
    * @param eventRef - The event reference.
    * @param $arguments - The data to pass to the event listeners.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   readonly tryTrigger: <Arguments extends unknown[]>(eventRef: AsyncEventRef, $arguments: Arguments) => void;
 
   /**
@@ -196,7 +196,7 @@ export interface AsyncEventTrigger<EventMap extends EventMapConstraint<EventMap>
    * @param $arguments - The data to pass to the event listeners.
    * @returns A {@link Promise} that resolves when all listeners have completed.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   readonly tryTriggerAsync: <Arguments extends unknown[]>(eventRef: AsyncEventRef, $arguments: Arguments) => Promise<void>;
 }
 
@@ -363,7 +363,7 @@ export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventM
    * events.off('my-event', myListener);
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   public off<EventName extends StringKeys<EventMap>, Arguments extends CallbackArguments<EventMap, EventName>>(
     name: EventName,
     callback: (...$arguments: Arguments) => Promisable<void>
@@ -421,7 +421,7 @@ export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventM
    * });
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   public on<EventName extends StringKeys<EventMap>, Arguments extends CallbackArguments<EventMap, EventName>>(
     name: EventName,
     callback: (...$arguments: Arguments) => Promisable<void>,
@@ -463,7 +463,7 @@ export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventM
    * });
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   public once<EventName extends StringKeys<EventMap>, Arguments extends CallbackArguments<EventMap, EventName>>(
     name: EventName,
     callback: (...$arguments: Arguments) => Promisable<void>,
@@ -527,7 +527,7 @@ export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventM
    * events.tryTrigger(myRef, ['arg1', 'arg2']);
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   protected tryTrigger<Arguments extends unknown[]>(eventRef: AsyncEventRef, $arguments: Arguments): void {
     try {
       const result = eventRef.callback.call(eventRef.thisArgument, ...$arguments);
@@ -547,7 +547,7 @@ export abstract class AsyncEventsBase<EventMap extends EventMapConstraint<EventM
    * @param $arguments - The data to pass to the event listeners.
    * @returns A {@link Promise} that resolves when all listeners have completed.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   protected async tryTriggerAsync<Arguments extends unknown[]>(eventRef: AsyncEventRef, $arguments: Arguments): Promise<void> {
     try {
       await eventRef.callback.call(eventRef.thisArgument, ...$arguments);
@@ -614,7 +614,7 @@ export class AsyncEvents<EventMap extends EventMapConstraint<EventMap> = EventMa
    * @param eventRef - The event reference.
    * @param $arguments - The data to pass to the event listeners.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   public override tryTrigger<Arguments extends unknown[]>(eventRef: AsyncEventRef, $arguments: Arguments): void {
     super.tryTrigger(eventRef, $arguments);
   }
@@ -627,7 +627,7 @@ export class AsyncEvents<EventMap extends EventMapConstraint<EventMap> = EventMa
    * @param $arguments - The data to pass to the event listeners.
    * @returns A {@link Promise} that resolves when all listeners have completed.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
   public override async tryTriggerAsync<Arguments extends unknown[]>(eventRef: AsyncEventRef, $arguments: Arguments): Promise<void> {
     return super.tryTriggerAsync(eventRef, $arguments);
   }
@@ -668,7 +668,7 @@ export function mixinAsyncEvents<EventMap extends EventMapConstraint<EventMap> =
        * @param name - The name of the event.
        * @param callback - The callback to remove.
        */
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
       public off<EventName extends StringKeys<EventMap>, Arguments extends CallbackArguments<EventMap, EventName>>(
         name: EventName,
         callback: (...$arguments: Arguments) => Promisable<void>
@@ -697,7 +697,7 @@ export function mixinAsyncEvents<EventMap extends EventMapConstraint<EventMap> =
        *
        * @remarks Not refactored to parameter-object pattern, to keep the parity with Obsidian's `Events.on` (or once, correspondingly).
        */
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
       public on<EventName extends StringKeys<EventMap>, Arguments extends CallbackArguments<EventMap, EventName>>(
         name: EventName,
         callback: (...$arguments: Arguments) => Promisable<void>,
@@ -718,7 +718,7 @@ export function mixinAsyncEvents<EventMap extends EventMapConstraint<EventMap> =
        *
        * @remarks Not refactored to parameter-object pattern, to keep the parity with Obsidian's `Events.on` (or once, correspondingly).
        */
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- We need to use the dummy parameter to get type inference.
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The extra type parameter gives type inference.
       public once<EventName extends StringKeys<EventMap>, Arguments extends CallbackArguments<EventMap, EventName>>(
         name: EventName,
         callback: (...$arguments: Arguments) => Promisable<void>,
