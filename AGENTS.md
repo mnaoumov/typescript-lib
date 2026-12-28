@@ -23,7 +23,7 @@ It is the bottom of the `@mnaoumov` package graph: it depends on none of the oth
 
 ## Commands
 
-Every script is a thin entry point under `scripts/`, run with `jiti`, over the shared tooling in `@mnaoumov/typescript-dev-toolkit` (and `@mnaoumov/obsidian-dev-toolkit` for an Obsidian package).
+Every script is a thin entry point under `scripts/`, run with plain `node` (24.12 or newer, set in `devEngines`), over the shared tooling in `@mnaoumov/typescript-dev-toolkit` (and `@mnaoumov/obsidian-dev-toolkit` for an Obsidian package). `node` only strips types, so a script must not import from `src/`, where `disposable.ts` declares an enum that it refuses; `scripts/eslint-config.ts` takes `join` from `node:path/posix` for that reason.
 
 - `npm run gate` — **the branch gate: run it before committing.** It is the same code `npm run release` runs as its release preflight: the lockfile check, `format:check`, `spellcheck`, `lint:md`, `build`, `lint`, `find-overexposed`, `test:coverage`. `npm run gate -- --no-build` skips the build when the output is current. CI (`.github/workflows/ci.yml`) runs the whole gate.
 - `npm run build` — every `build:*` step this package defines, in order (`scripts/build.ts`).

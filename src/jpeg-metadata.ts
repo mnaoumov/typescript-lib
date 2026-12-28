@@ -19,7 +19,7 @@ const SOS_MARKER = 0xDA;
 
 const EXIF_HEADER = 'Exif\0\0';
 const ICC_PROFILE_HEADER = 'ICC_PROFILE\0';
-// eslint-disable-next-line unicorn/prefer-https -- The literal bytes Adobe writes into the `APP1` segment. It is a namespace identifier, never fetched, and rewriting it to `https` would stop XMP from ever matching.
+// The literal bytes Adobe writes into the `APP1` segment. It is a namespace identifier, never fetched, and rewriting it to `https` would stop XMP from ever matching.
 const XMP_HEADER = 'http://ns.adobe.com/xap/1.0/\0';
 
 /**

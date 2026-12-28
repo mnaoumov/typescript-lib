@@ -84,7 +84,7 @@ type EntryOfOverload<TOverload> = TOverload extends (name: infer Name, callback:
   : never
   : never;
 
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters,no-magic-numbers -- We need to use the dummy parameter to get type inference.
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters,no-magic-numbers -- The extra type parameter gives type inference.
 type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends (<T>() => T extends Y ? 1 : 2) ? true : false;
 
 // The minimal shape {@link ExtractEventMap} operates on: a type exposing an overloaded `on` method.

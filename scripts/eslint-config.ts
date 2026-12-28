@@ -18,8 +18,7 @@ import {
   defineConfig,
   globalIgnores
 } from 'eslint/config';
-
-import { join } from '../src/path.ts';
+import { join } from 'node:path/posix';
 
 // The code runs in a browser renderer as well as in Node, and addresses `window` where it means the window. The
 // rule's autofix also chains with `unicorn/no-unnecessary-global-this` into a bare global read, which throws a
