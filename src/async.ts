@@ -6,6 +6,7 @@
 
 import type { Promisable } from 'type-fest';
 
+import type { StackTraceSource } from './error.ts';
 import type {
   GenericAsyncFunction,
   GenericFunction,
@@ -26,11 +27,12 @@ import {
 } from './debug.ts';
 import {
   ASYNC_WRAPPER_ERROR_MESSAGE,
+  captureStackTrace,
   CustomStackTraceError,
   emitAsyncErrorEvent,
-  getStackTrace,
   isAsyncErrorIgnoreContextActive,
   printError,
+  resolveStackTrace,
   SilentError
 } from './error.ts';
 import {
@@ -88,7 +90,7 @@ export interface InvokeAsyncSafelyAfterDelayParams {
   /**
    * The stack trace of the source function.
    */
-  readonly stackTrace?: string;
+  readonly stackTrace?: StackTraceSource;
 }
 
 /**
@@ -137,8 +139,8 @@ export interface RetryOptions {
  * @param stackTrace - The stack trace of the source function.
  * @returns A {@link Promise} that resolves when the asynchronous function completes or emits async error event.
  */
-export async function addErrorHandler(asyncFunction: () => Promise<unknown>, stackTrace?: string): Promise<void> {
-  stackTrace ??= getStackTrace(1);
+export async function addErrorHandler(asyncFunction: () => Promise<unknown>, stackTrace?: StackTraceSource): Promise<void> {
+  stackTrace ??= captureStackTrace(1);
   // Capture the ignore context synchronously at schedule time, so a deferred rejection settling after the scope exits is still ignored.
   const wasScheduledWithinIgnoreContext = isAsyncErrorIgnoreContextActive();
   try {
@@ -269,13 +271,15 @@ export async function asyncMap<T, U>(
  * @param stackTrace - The stack trace of the source function.
  * @returns A function that wraps the asynchronous function in a synchronous interface.
  */
-export function convertAsyncToSync<Arguments extends unknown[]>(asyncFunction: GenericAsyncFunction<Arguments>, stackTrace?: string): GenericVoidFunction<Arguments> {
-  const outerStackTrace = stackTrace ?? getStackTrace(1);
+export function convertAsyncToSync<Arguments extends unknown[]>(asyncFunction: GenericAsyncFunction<Arguments>, stackTrace?: StackTraceSource): GenericVoidFunction<Arguments> {
+  const outerStackTrace = stackTrace ?? captureStackTrace(1);
   return (...$arguments: Arguments): void => {
-    const innerStackTrace = getStackTrace(1);
+    const innerStackTrace = captureStackTrace(1);
     // Built per call: appending to the captured trace would grow it by one marker on every invocation.
-    const callStackTrace = `${outerStackTrace}\n    at --- convertAsyncToSync --- (0)\n${innerStackTrace}`;
-    invokeAsyncSafely(() => asyncFunction(...$arguments), callStackTrace);
+    invokeAsyncSafely(
+      () => asyncFunction(...$arguments),
+      () => `${resolveStackTrace(outerStackTrace)}\n    at --- convertAsyncToSync --- (0)\n${innerStackTrace()}`
+    );
   };
 }
 
@@ -341,7 +345,7 @@ export async function ignoreError<T>(promise: Promise<T>, fallbackValue: T): Pro
  */
 export async function ignoreError<T>(promise: Promise<T>, fallbackValue?: T): Promise<T | void> {
   const ignoreErrorDebugger = getLibDebugger('Async:ignoreError');
-  const stackTrace = getStackTrace(1);
+  const stackTrace = captureStackTrace(1);
   try {
     return await promise;
   } catch (error) {
@@ -363,8 +367,8 @@ export async function ignoreError<T>(promise: Promise<T>, fallbackValue?: T): Pr
  * @param asyncFunction - The asynchronous function to invoke safely.
  * @param stackTrace - The stack trace of the source function.
  */
-export function invokeAsyncSafely(asyncFunction: () => Promisable<unknown>, stackTrace?: string): void {
-  stackTrace ??= getStackTrace(1);
+export function invokeAsyncSafely(asyncFunction: () => Promisable<unknown>, stackTrace?: StackTraceSource): void {
+  stackTrace ??= captureStackTrace(1);
 
   let result: unknown;
   try {
@@ -390,7 +394,7 @@ export function invokeAsyncSafelyAfterDelay(params: InvokeAsyncSafelyAfterDelayP
   } = params;
   const abortSignal = params.abortSignal ?? abortSignalNever();
   abortSignal.throwIfAborted();
-  const stackTrace = params.stackTrace ?? getStackTrace(1);
+  const stackTrace = params.stackTrace ?? captureStackTrace(1);
   invokeAsyncSafely(async () => {
     await sleep({ abortSignal, milliseconds: delayInMilliseconds, shouldThrowOnAbort: true });
     await asyncFunction(abortSignal);
@@ -459,7 +463,7 @@ export interface RetryWithTimeoutParams {
   /**
    * The stack trace of the source function.
    */
-  readonly stackTrace?: string;
+  readonly stackTrace?: StackTraceSource;
 }
 
 /**
@@ -498,7 +502,7 @@ export interface RunWithTimeoutParams<Result> {
   /**
    * The stack trace of the source function.
    */
-  readonly stackTrace?: string | undefined;
+  readonly stackTrace?: StackTraceSource | undefined;
 
   /**
    * The maximum time to wait in milliseconds.
@@ -703,7 +707,7 @@ export async function requestAnimationFrameAsync(fallbackTimeoutInMilliseconds?:
  */
 export async function retryWithTimeout(params: RetryWithTimeoutParams): Promise<void> {
   const retryWithTimeoutDebugger = getLibDebugger('Async:retryWithTimeout');
-  const stackTrace = params.stackTrace ?? getStackTrace(1);
+  const stackTrace = params.stackTrace ?? captureStackTrace(1);
   const DEFAULT_RETRY_OPTIONS = {
     // eslint-disable-next-line no-magic-numbers -- Extracting magic number as a constant would be repetitive, as the value is used only once and its name would be the same as the property.
     retryDelayInMilliseconds: 100,
@@ -781,7 +785,7 @@ export async function retryWithTimeout(params: RetryWithTimeoutParams): Promise<
  * @returns A {@link Promise} that resolves with the result of the asynchronous function or rejects if it times out.
  */
 export async function runWithTimeout<Result>(params: RunWithTimeoutParams<Result>): Promise<Result> {
-  const stackTrace = params.stackTrace ?? getStackTrace(1);
+  const stackTrace = params.stackTrace ?? captureStackTrace(1);
   const startTime = performance.now();
 
   const runAbortController = new AbortController();

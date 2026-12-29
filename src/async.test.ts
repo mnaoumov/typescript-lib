@@ -1544,6 +1544,66 @@ describe('Async', () => {
     });
   });
 
+  describe('stack traces of successful and failed operations', () => {
+    const originalPrepareStackTrace = Error.prepareStackTrace;
+
+    afterEach(() => {
+      Error.prepareStackTrace = originalPrepareStackTrace;
+      disableAsyncOperationTracking();
+    });
+
+    it.each<[string, () => Promise<void> | void]>([
+      ['invokeAsyncSafely', (): void => {
+        invokeAsyncSafely(noopAsync);
+      }],
+      ['invokeAsyncSafelyAfterDelay', (): void => {
+        invokeAsyncSafelyAfterDelay({ asyncFunction: noopAsync });
+      }],
+      ['convertAsyncToSync', (): void => {
+        convertAsyncToSync(noopAsync)();
+      }],
+      ['addErrorHandler', (): Promise<void> => addErrorHandler(noopAsync)],
+      ['ignoreError', (): Promise<void> => ignoreError(noopAsync())],
+      ['runWithTimeout', (): Promise<void> => runWithTimeout({ operationFunction: noopAsync, timeoutInMilliseconds: 1000 })],
+      ['retryWithTimeout', (): Promise<void> => retryWithTimeout({ operationFunction: () => true })]
+    ])('should format no stack for a successful %s', async (_name, invoke) => {
+      enableAsyncOperationTracking();
+      const prepareStackTrace = vi.fn(() => 'formatted');
+      Error.prepareStackTrace = prepareStackTrace;
+
+      await invoke();
+      await waitForAllAsyncOperations();
+
+      expect(prepareStackTrace).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, (fail: () => Promise<never>) => void]>([
+      ['invokeAsyncSafely', function callSiteMarker(fail): void {
+        invokeAsyncSafely(fail);
+      }],
+      ['invokeAsyncSafelyAfterDelay', function callSiteMarker(fail): void {
+        invokeAsyncSafelyAfterDelay({ asyncFunction: fail });
+      }],
+      ['convertAsyncToSync', function callSiteMarker(fail): void {
+        convertAsyncToSync(fail)();
+      }]
+    ])('should open the stack of a failed %s on the call site', async (_name, invoke) => {
+      enableAsyncOperationTracking();
+      const handler = vi.fn();
+      using _registration = registerAsyncErrorEventHandler(handler);
+      using _ignore = startAsyncErrorIgnoreContext();
+
+      invoke(async () => {
+        await noopAsync();
+        throw new Error('failed later');
+      });
+      await waitForAllAsyncOperations();
+
+      const stack = String((handler.mock.calls[0]?.[0] as Error).stack);
+      expect(stack.split('\n', 2)[1]).toMatch(/^ {4}at (?:Array\.)?callSiteMarker /);
+    });
+  });
+
   describe('async operation tracking re-exports', () => {
     it('should keep serving the tracking functions from the async module', async () => {
       const trackingModule = await import('@mnaoumov/typescript-test-toolkit/async-operation-tracking');

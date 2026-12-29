@@ -75,8 +75,13 @@ export interface CustomStackTraceErrorConstructorParams {
   /**
    * The stack trace of the error.
    */
-  readonly stackTrace: string;
+  readonly stackTrace: StackTraceSource;
 }
+
+/**
+ * A stack trace: its text, or a function that returns the text when it is needed (see {@link captureStackTrace}).
+ */
+export type StackTraceSource = (() => string) | string;
 
 /**
  * One line of an error's string form, tagged with whether it is a stack frame.
@@ -113,7 +118,7 @@ export class CustomStackTraceError extends Error {
       rootCause = rootCause.cause;
     }
 
-    const stackLines = stackTrace.split('\n');
+    const stackLines = resolveStackTrace(stackTrace).split('\n');
     if (ERROR_HEADER_REG_EXP.test(ensureNonNullable(stackLines[0]))) {
       stackLines.shift();
     }
@@ -165,6 +170,21 @@ export class SilentError extends Error {
     super(message);
     this.name = 'SilentError';
   }
+}
+
+/**
+ * Captures the current stack trace without formatting it, excluding the current function call.
+ *
+ * Formatting is the expensive half: the engine builds the string only when `.stack` is first read. Use this instead of
+ * {@link getStackTrace} where the trace is needed only if something fails later. The returned function keeps the captured
+ * `Error`, so hold it no longer than the operation it describes.
+ *
+ * @param framesToSkip - The number of frames to skip in the stack trace.
+ * @returns A function that formats the captured stack trace and returns what {@link getStackTrace} would have returned here.
+ */
+export function captureStackTrace(framesToSkip = 0): () => string {
+  const error = new Error(STACK_HEADER_PROBE_MESSAGE);
+  return () => formatCapturedStackTrace(error, framesToSkip);
 }
 
 /**
@@ -226,12 +246,7 @@ export function errorToString(error: unknown): string {
  * @returns A string representation of the current stack trace, excluding the current function call.
  */
 export function getStackTrace(framesToSkip = 0): string {
-  // Skipping the `getStackTrace` frame itself, plus the `Error` header line on an engine that writes one.
-  const GET_STACK_TRACE_FRAME_COUNT = 1;
-  const additionalLinesToSkip = GET_STACK_TRACE_FRAME_COUNT + (hasStackHeader() ? 1 : 0);
-  const stack = ensureNonNullable(new Error().stack);
-  const lines = stack.split('\n');
-  return lines.slice(framesToSkip + additionalLinesToSkip).join('\n');
+  return formatCapturedStackTrace(new Error(STACK_HEADER_PROBE_MESSAGE), framesToSkip);
 }
 
 /**
@@ -272,6 +287,16 @@ export function registerAsyncErrorEventHandler(handler: (asyncError: unknown) =>
     },
     multipleDisposeBehavior: MultipleDisposeBehavior.Ignore
   });
+}
+
+/**
+ * Gets the text of a stack trace, formatting it now if it was only captured.
+ *
+ * @param stackTrace - The stack trace.
+ * @returns The text of the stack trace.
+ */
+export function resolveStackTrace(stackTrace: StackTraceSource): string {
+  return typeof stackTrace === 'string' ? stackTrace : stackTrace();
 }
 
 /**
@@ -341,6 +366,22 @@ export function stopCollectingUnhandledAsyncErrors(): unknown[] {
  */
 export function throwExpression(error: unknown): never {
   throw error;
+}
+
+/**
+ * Formats the stack of an error created with {@link STACK_HEADER_PROBE_MESSAGE} directly in the function whose frame is dropped.
+ *
+ * The header line is recognized on this very stack, so one trace costs one formatted stack.
+ *
+ * @param error - The captured error.
+ * @param framesToSkip - The number of frames to skip after the capturing function's own.
+ * @returns The stack trace, or an empty string when the engine supplies none.
+ */
+function formatCapturedStackTrace(error: Error, framesToSkip: number): string {
+  const CAPTURING_FUNCTION_FRAME_COUNT = 1;
+  const lines = (getErrorStack(error) ?? '').split('\n');
+  const headerLineCount = isStackHeaderProbeLine(lines[0]) ? 1 : 0;
+  return lines.slice(headerLineCount + CAPTURING_FUNCTION_FRAME_COUNT + framesToSkip).join('\n');
 }
 
 function generateNestedErrorLines(nestedError: unknown, title: string): ErrorLine[] {
@@ -451,14 +492,18 @@ function handleAsyncError(asyncError: unknown): void {
  *
  * V8 writes one; JavaScriptCore (every Apple platform, so Obsidian on iOS and iPadOS) and SpiderMonkey write frames only.
  * The answer belongs to the engine, not the platform, so it is probed rather than read off `Platform`. It is probed on every
- * call rather than cached, because `Error.prepareStackTrace` can reshape V8's stack at runtime, and one extra `Error` costs
- * nothing on a path that is already handling one.
+ * call rather than cached, because `Error.prepareStackTrace` can reshape V8's stack at runtime. Each probe creates and formats
+ * an `Error`, which is expensive, so call this only while an error is being built or printed. A path that also runs on
+ * success captures its stack with {@link captureStackTrace} and pays for the format only if it fails.
  *
  * @returns `true` if `.stack` carries the header line.
  */
 function hasStackHeader(): boolean {
-  const firstLine = getErrorStack(new Error(STACK_HEADER_PROBE_MESSAGE))?.split('\n', 1)[0];
-  return firstLine === `Error: ${STACK_HEADER_PROBE_MESSAGE}`;
+  return isStackHeaderProbeLine(getErrorStack(new Error(STACK_HEADER_PROBE_MESSAGE))?.split('\n', 1)[0]);
+}
+
+function isStackHeaderProbeLine(line: string | undefined): boolean {
+  return line === `Error: ${STACK_HEADER_PROBE_MESSAGE}`;
 }
 
 function safeToString(toString: () => string): string {
