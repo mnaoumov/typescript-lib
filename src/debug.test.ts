@@ -400,6 +400,18 @@ describe('Debug', () => {
     });
   });
 
+  describe('printWithStackTrace for a disabled debugger', () => {
+    it('should not format the stack trace', () => {
+      Library.init({ debugPrefixNamespace: '', shouldPrintStackTrace: true });
+      const spy = castTo<Debugger>(vi.fn());
+      spy.enabled = false;
+      const stackTrace = vi.fn(() => 'fake-stack');
+      printWithStackTrace({ $arguments: ['world'], debuggerInstance: spy, message: 'hello %s', stackTrace });
+      expect(spy).toHaveBeenCalledWith('hello %s', 'world');
+      expect(stackTrace).not.toHaveBeenCalled();
+    });
+  });
+
   describe('logWithCaller (via debugger call)', () => {
     it('should call console.debug without stack trace when stack traces are disabled', () => {
       const consoleSpy = vi.spyOn(console, 'debug').mockImplementation(noop);

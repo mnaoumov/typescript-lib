@@ -1,3 +1,5 @@
+import type { Mock } from 'vitest';
+
 import { strictProxy } from '@mnaoumov/typescript-test-toolkit/strict-proxy';
 import {
   afterEach,
@@ -10,6 +12,7 @@ import {
 import { dispose } from './disposable.ts';
 import {
   ASYNC_WRAPPER_ERROR_MESSAGE,
+  captureStackTrace,
   CustomStackTraceError,
   drainCollectedUnhandledAsyncErrors,
   emitAsyncErrorEvent,
@@ -312,6 +315,76 @@ describe('getStackTrace', () => {
     const directLines = wrapper().split('\n').length;
     const skippedLines = outerWrapper().split('\n').length;
     expect(skippedLines).toBeLessThanOrEqual(directLines);
+  });
+});
+
+describe('formatted stack count', () => {
+  const originalPrepareStackTrace = Error.prepareStackTrace;
+
+  // V8 calls `Error.prepareStackTrace` once for each stack it formats, on the first read of `.stack`.
+  function countFormattedStacks(): Mock<() => string> {
+    const prepareStackTrace = vi.fn(() => 'Error: stack header probe\n    at capturing\n    at caller\n    at outer');
+    Error.prepareStackTrace = prepareStackTrace;
+    return prepareStackTrace;
+  }
+
+  afterEach(() => {
+    Error.prepareStackTrace = originalPrepareStackTrace;
+  });
+
+  it('should format one stack per getStackTrace call', () => {
+    const prepareStackTrace = countFormattedStacks();
+    const trace = getStackTrace(1);
+    expect(prepareStackTrace).toHaveBeenCalledTimes(1);
+    expect(trace).toBe('    at outer');
+  });
+
+  it('should format no stack in captureStackTrace until the trace is asked for', () => {
+    const prepareStackTrace = countFormattedStacks();
+    const getCapturedStackTrace = captureStackTrace();
+    expect(prepareStackTrace).not.toHaveBeenCalled();
+    expect(getCapturedStackTrace()).toBe('    at caller\n    at outer');
+    expect(prepareStackTrace).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('captureStackTrace', () => {
+  function captureMarker(framesToSkip?: number): () => string {
+    return captureStackTrace(framesToSkip);
+  }
+
+  function outerMarker(framesToSkip?: number): () => string {
+    return captureMarker(framesToSkip);
+  }
+
+  it('should give the frames of the capture, not those of the later format', () => {
+    const getCapturedStackTrace = outerMarker();
+    function formatMarker(): string {
+      return getCapturedStackTrace();
+    }
+    const lines = formatMarker().split('\n');
+    expect(lines[0]).toMatch(/^ {4}at captureMarker /);
+    expect(lines[1]).toMatch(/^ {4}at outerMarker /);
+    expect(lines.join('\n')).not.toContain('formatMarker');
+  });
+
+  it('should skip the requested frames', () => {
+    expect(outerMarker(1)().split('\n', 1)[0]).toMatch(/^ {4}at outerMarker /);
+  });
+
+  it('should give an empty trace on an engine with no stack at all', () => {
+    const originalPrepareStackTrace = Error.prepareStackTrace;
+    Error.prepareStackTrace = (): undefined => undefined;
+    try {
+      expect(captureStackTrace()()).toBe('');
+    } finally {
+      Error.prepareStackTrace = originalPrepareStackTrace;
+    }
+  });
+
+  it('should be accepted by CustomStackTraceError', () => {
+    const error = new CustomStackTraceError({ cause: undefined, message: 'captured', stackTrace: outerMarker() });
+    expect(error.stack?.split('\n', 2)[1]).toMatch(/^ {4}at captureMarker /);
   });
 });
 

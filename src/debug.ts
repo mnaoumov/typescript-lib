@@ -9,6 +9,7 @@ import type { Debugger } from 'debug';
 import debug from 'debug';
 
 import type { DebugController } from './debug-controller.ts';
+import type { StackTraceSource } from './error.ts';
 
 import {
   CustomStackTraceError,
@@ -46,7 +47,7 @@ export interface PrintWithStackTraceParams {
   /**
    * The stack trace to print.
    */
-  readonly stackTrace: string;
+  readonly stackTrace: StackTraceSource;
 }
 
 /**
@@ -192,7 +193,8 @@ export function printWithStackTrace(params: PrintWithStackTraceParams): void {
     message,
     stackTrace
   } = params;
-  if (!Library.shouldPrintStackTrace) {
+  // A disabled debugger prints nothing, so the stack trace is not formatted for it.
+  if (!Library.shouldPrintStackTrace || !debuggerInstance.enabled) {
     debuggerInstance(message, ...$arguments);
     return;
   }
@@ -266,7 +268,7 @@ function logWithCaller(params: LogWithCallerParams): void {
   console.debug(message, ...$arguments, '\n\n---\nLogger stack trace:\n', makeStackTraceError(getStackTrace(CALLER_FRAME_INDEX + framesToSkip)));
 }
 
-function makeStackTraceError(stackTrace: string): CustomStackTraceError {
+function makeStackTraceError(stackTrace: StackTraceSource): CustomStackTraceError {
   return new CustomStackTraceError({
     cause: undefined,
     message: `Debug mode: intentional placeholder error.${formatDebugGuideReference()}`,
