@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 4.2.2
+
+This release has 1 improvement. 6 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### Improved
+
+- **async:** format a stack trace only when an operation fails
+
 ## 4.2.1
 
 This release has 1 fix. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
