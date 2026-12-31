@@ -118,7 +118,6 @@
     "eslint": "$eslint",
     "eslint-plugin-import": "npm:eslint-plugin-import-x@^4.20.5",
     "fflate": "$fflate",
-    "js-yaml": "4.3.2",
     "micromark-extension-math": {
       "katex": "^0.18.2"
     },
