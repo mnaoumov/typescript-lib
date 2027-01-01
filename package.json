@@ -144,7 +144,7 @@
     "@astrojs/starlight": "^0.43.4",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@mnaoumov/typescript-dev-toolkit": "^18.0.1",
+    "@mnaoumov/typescript-dev-toolkit": "^19.1.0",
     "@mnaoumov/typescript-test-toolkit": "^1.2.0",
     "@resvg/resvg-js": "^2.6.2",
     "@stryker-mutator/core": "^10.3.0",
