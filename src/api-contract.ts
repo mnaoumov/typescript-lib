@@ -387,7 +387,7 @@ export function literalGuard<T extends Literal>(literals: readonly T[]): Expecte
  * @returns The guard.
  */
 export function literalGuard(literals: Readonly<Record<string, true>> | readonly Literal[]): ExpectedTypeGuard<Literal> {
-  const literalList: readonly Literal[] = isReadonlyArray(literals) ? literals : Object.keys(literals);
+  const literalList = isReadonlyArray(literals) ? literals : Object.keys(literals);
   return createExpectedTypeGuard(`one of ${literalList.map((literal) => formatLiteral(literal)).join(', ')}`, literalTypeGuard(literalList));
 }
 

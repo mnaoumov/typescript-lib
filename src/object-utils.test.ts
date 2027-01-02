@@ -858,13 +858,13 @@ describe('ObjectUtils', () => {
   describe('castTo', () => {
     it('should cast a value to the specified type', () => {
       const value: unknown = 'hello';
-      const result: string = castTo<string>(value);
+      const result = castTo<string>(value);
       expect(result).toBe('hello');
     });
 
     it('should cast a number to a different type', () => {
       const value: unknown = 42;
-      const result: number = castTo<number>(value);
+      const result = castTo<number>(value);
       expect(result).toBe(42);
     });
   });

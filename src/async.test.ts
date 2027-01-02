@@ -1152,7 +1152,7 @@ describe('Async', () => {
     });
 
     it('should abort the signal when operation times out', async () => {
-      let receivedSignal: AbortSignal | null = null;
+      let receivedSignal = null as AbortSignal | null;
 
       try {
         await runWithTimeout({
@@ -1170,7 +1170,7 @@ describe('Async', () => {
       }
 
       assertNonNullable(receivedSignal);
-      expect((receivedSignal as AbortSignal).aborted).toBe(true);
+      expect(receivedSignal.aborted).toBe(true);
     });
   });
 
@@ -1237,7 +1237,7 @@ describe('Async', () => {
       const rejection = await retryWithTimeout({
         operationFunction: $function,
         retryOptions: { timeoutInMilliseconds: 5000 }
-      }).catch((error: unknown) => error);
+      }).catch((error) => error);
 
       expect($function).toHaveBeenCalledTimes(1);
       expect(rejection).toMatchObject({ cause: { cause: operationError } });
