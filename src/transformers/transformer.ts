@@ -7,6 +7,7 @@
 import type { GenericObject } from '../type-guards.ts';
 
 import { getAllKeys } from '../object-utils.ts';
+import { ensureGenericObject } from '../type-guards.ts';
 
 /**
  * A wrapper for a transformed value.
@@ -135,10 +136,11 @@ export abstract class Transformer {
       return this.getTransformer(transformedValueWrapper.__transformerId).restoreValue(transformedValueWrapper.transformedValue, key);
     }
 
+    const sourceRecord = ensureGenericObject(value);
     const record: GenericObject = {};
 
-    for (const childKey of getAllKeys(value)) {
-      const childValue = value[childKey];
+    for (const childKey of getAllKeys(sourceRecord)) {
+      const childValue = sourceRecord[childKey];
       const transformedChildValue = this.transformValueRecursively(childValue, childKey);
       // JSON cannot hold `undefined`, so a key kept with that value vanishes on the first save and makes the
       // saved record differ from the one it was built from -- which is what made every settings load rewrite

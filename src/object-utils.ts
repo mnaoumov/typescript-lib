@@ -782,15 +782,15 @@ export function isDeepEqual(a: unknown, b: unknown): boolean {
     }
   }
 
-  const keysA = getAllKeys(a);
-  const keysB = getAllKeys(b);
+  const aRecord = ensureGenericObject(a);
+  const bRecord = ensureGenericObject(b);
+
+  const keysA = getAllKeys(aRecord);
+  const keysB = getAllKeys(bRecord);
 
   if (keysA.length !== keysB.length) {
     return false;
   }
-
-  const aRecord = ensureGenericObject(a);
-  const bRecord = ensureGenericObject(b);
 
   for (const key of keysA) {
     if (!keysB.includes(key) || !isDeepEqual(aRecord[key], bRecord[key])) {

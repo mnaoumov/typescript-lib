@@ -853,7 +853,7 @@ export async function runWithTimeout<Result>(params: RunWithTimeoutParams<Result
       stackTrace
     });
 
-    const timeoutContext: TimeoutContext = normalizeOptionalProperties<TimeoutContext>({
+    const timeoutContext = normalizeOptionalProperties<TimeoutContext>({
       duration,
       onOperationCompleted(callback) {
         timeoutAbortController.signal.addEventListener('abort', callback);
